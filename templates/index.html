@@ -1,0 +1,292 @@
+
+cat > ~/cyber_lab/dashboard/templates/index.html <<'EOF'
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kali Audit Dashboard</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 25px;
+            background: #101820;
+            color: #ffffff;
+            font-family: Arial, sans-serif;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            color: #00ff99;
+        }
+
+        header p {
+            color: #b8c7d1;
+        }
+
+        .container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            max-width: 1200px;
+            margin: auto;
+        }
+
+        .card {
+            background: #1c2b36;
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid #304653;
+        }
+
+        .card h2 {
+            color: #00ff99;
+            font-size: 20px;
+        }
+
+        .card p {
+            color: #c5d0d8;
+        }
+
+        button {
+            background: #00ff99;
+            color: #101820;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 8px;
+        }
+
+        button:hover {
+            background: #00cc7a;
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        pre {
+            background: #101820;
+            color: #00ff99;
+            padding: 12px;
+            border-radius: 6px;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+            max-height: 250px;
+            overflow-y: auto;
+            font-size: 12px;
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 35px;
+            color: #91a4b0;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>🔐 Kali Audit Dashboard</h1>
+    <p>Local Security Audit Project — Day 29</p>
+</header>
+
+<main class="container">
+
+    <div class="card">
+        <h2>Project Status</h2>
+        <p>Check the current project status.</p>
+        <button onclick="loadData('/api/status', 'statusOutput')">
+            Check Status
+        </button>
+        <pre id="statusOutput">Waiting for data...</pre>
+    </div>
+
+    <div class="card">
+        <h2>Audit Modules</h2>
+        <p>View the available audit modules.</p>
+        <button onclick="loadData('/api/modules', 'modulesOutput')">
+            View Modules
+        </button>
+        <pre id="modulesOutput">Waiting for data...</pre>
+    </div>
+
+    <div class="card">
+        <h2>System Information</h2>
+        <p>View operating system and system details.</p>
+        <button onclick="loadData('/api/system', 'systemOutput')">
+            Refresh System Info
+        </button>
+        <pre id="systemOutput">Waiting for data...</pre>
+    </div>
+
+    <div class="card">
+        <h2>Network Information</h2>
+        <p>View network interfaces and routes.</p>
+        <button onclick="loadData('/api/network', 'networkOutput')">
+            Check Network
+        </button>
+        <pre id="networkOutput">Waiting for data...</pre>
+    </div>
+
+    <div class="card">
+        <h2>Security Audit</h2>
+        <p>Check firewall and security configuration.</p>
+        <button onclick="loadData('/api/security', 'securityOutput')">
+            Run Security Audit
+        </button>
+        <pre id="securityOutput">Waiting for data...</pre>
+    </div>
+
+    <div class="card">
+        <h2>Process Monitoring</h2>
+        <p>Monitor CPU, memory and running processes.</p>
+        <button onclick="loadData('/api/monitoring', 'monitoringOutput')">
+            Run Process Monitoring
+        </button>
+        <pre id="monitoringOutput">Waiting for data...</pre>
+    </div>
+
+    <div class="card">
+        <h2>Authentication Monitoring</h2>
+        <p>View recent authentication activity.</p>
+        <button onclick="loadData('/api/authentication', 'authenticationOutput')">
+            Check Authentication
+        </button>
+        <pre id="authenticationOutput">Waiting for data...</pre>
+    </div>
+
+    <div class="card">
+        <h2>Automated Audit Report</h2>
+        <p>Generate and download a security audit report.</p>
+        <button id="reportButton" onclick="generateReport()">
+            Generate Audit Report
+        </button>
+        <pre id="reportOutput">Ready to generate your report.</pre>
+    </div>
+
+</main>
+
+<footer>
+    Kali Audit Project | Security Monitoring and Reporting
+</footer>
+
+<script>
+
+async function loadData(url, elementId) {
+    const output = document.getElementById(elementId);
+
+    output.textContent = "Loading...";
+
+    try {
+        const response = await fetch(url);
+
+        if (!response.ok) {
+            throw new Error("HTTP Error: " + response.status);
+        }
+
+        const data = await response.json();
+
+        output.textContent = JSON.stringify(data, null, 2);
+
+    } catch (error) {
+        output.textContent = "Error: " + error.message;
+    }
+}
+
+async function generateReport() {
+    const button = document.getElementById("reportButton");
+    const output = document.getElementById("reportOutput");
+
+    button.disabled = true;
+    button.textContent = "Generating...";
+    output.textContent = "Collecting audit information...";
+
+    try {
+        const endpoints = [
+            { name: "Project Status", url: "/api/status" },
+            { name: "System Information", url: "/api/system" },
+            { name: "Network Information", url: "/api/network" },
+            { name: "Security Audit", url: "/api/security" },
+            { name: "Process Monitoring", url: "/api/monitoring" },
+            { name: "Authentication Monitoring", url: "/api/authentication" }
+        ];
+
+        const results = await Promise.all(
+            endpoints.map(async endpoint => {
+                const response = await fetch(endpoint.url);
+
+                if (!response.ok) {
+                    throw new Error(endpoint.name + " could not be collected.");
+                }
+
+                return {
+                    name: endpoint.name,
+                    data: await response.json()
+                };
+            })
+        );
+
+        let report = "";
+        report += "KALI AUDIT PROJECT\n";
+        report += "SECURITY AUDIT REPORT\n";
+        report += "========================================\n\n";
+        report += "Generated: " + new Date().toLocaleString() + "\n\n";
+
+        results.forEach(item => {
+            report += "\n" + item.name.toUpperCase() + "\n";
+            report += "----------------------------------------\n";
+            report += JSON.stringify(item.data, null, 2);
+            report += "\n";
+        });
+
+        report += "\n========================================\n";
+        report += "END OF REPORT\n";
+        report += "This report is a snapshot of collected data.\n";
+
+        const blob = new Blob([report], {
+            type: "text/plain;charset=utf-8"
+        });
+
+        const downloadUrl = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+
+        link.href = downloadUrl;
+        link.download = "Kali_Security_Audit_Report.txt";
+
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+
+        URL.revokeObjectURL(downloadUrl);
+
+        output.textContent = "Report generated successfully. Check your Downloads folder.";
+        button.textContent = "Generate Again";
+
+    } catch (error) {
+        output.textContent = "Report generation failed: " + error.message;
+        button.textContent = "Try Again";
+
+    } finally {
+        button.disabled = false;
+    }
+}
+
+</script>
+
+</body>
+</html>
+EOF
